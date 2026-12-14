@@ -1,0 +1,7 @@
+package com.staff360;
+import org.junit.jupiter.api.Test;import org.springframework.beans.factory.annotation.Autowired;import org.springframework.boot.test.context.SpringBootTest;import java.time.LocalDate;import static org.junit.jupiter.api.Assertions.*;
+@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:test;DB_CLOSE_DELAY=-1","spring.jpa.hibernate.ddl-auto=create-drop"}) class WorkforceServiceTest {
+ @Autowired WorkforceService service; @Autowired EmployeeRepository employees;
+ @Test void approvalDeductsBalanceOnlyOnce(){Employee e=service.create("Test User","test@example.com","Engineering","Developer");LocalDate date=LocalDate.now().plusDays(2);LeaveRequest l=service.apply(e.id,date,date.plusDays(2),"Vacation");service.decide(l.id,LeaveRequest.Status.APPROVED);assertEquals(17,employees.findById(e.id).orElseThrow().leaveBalance);assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.decide(l.id,LeaveRequest.Status.APPROVED));assertEquals(17,employees.findById(e.id).orElseThrow().leaveBalance);}
+ @Test void rejectsOverlappingRequests(){Employee e=service.create("Other","other@example.com","Engineering","Developer");LocalDate date=LocalDate.now().plusDays(2);service.apply(e.id,date,date.plusDays(2),"Vacation");assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.apply(e.id,date.plusDays(1),date.plusDays(3),"Overlap"));}
+}
